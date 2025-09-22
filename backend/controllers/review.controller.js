@@ -1,13 +1,14 @@
+// controllers/review.controller.js
 import Review from "../models/review.model.js";
 import Booking from "../models/booking.model.js";
 import Home from "../models/home.model.js";
 
-// ➕ Add or update review for a booking
+// ➕ Add review for a booking
 export const addReview = async (req, res) => {
   try {
     const { bookingId } = req.params;
     const { rating, comment } = req.body;
-    const userId = "68a4a5e378a4252b74d85dcc"; // replace with auth user
+    const userId = req.user._id; // ✅ use authenticated user
 
     // 1️⃣ Find booking
     const booking = await Booking.findById(bookingId);
@@ -20,20 +21,28 @@ export const addReview = async (req, res) => {
     }
 
     // 3️⃣ Create new review
-    const review = await Review.create({
-      booking: bookingId,
-      user: userId,
-      rating,
-      comment,
-    });
+    const review = await Review.create({ booking: bookingId, user: userId, rating, comment });
 
     // 4️⃣ Update home's rating summary
     const homeId = booking.homeId;
     const stats = await Review.aggregate([
-      { $lookup: { from: "bookings", localField: "booking", foreignField: "_id", as: "booking" } },
+      {
+        $lookup: {
+          from: "bookings",
+          localField: "booking",
+          foreignField: "_id",
+          as: "booking",
+        },
+      },
       { $unwind: "$booking" },
       { $match: { "booking.homeId": homeId } },
-      { $group: { _id: "$booking.homeId", averageRating: { $avg: "$rating" }, reviewsCount: { $sum: 1 } } },
+      {
+        $group: {
+          _id: "$booking.homeId",
+          averageRating: { $avg: "$rating" },
+          reviewsCount: { $sum: 1 },
+        },
+      },
     ]);
 
     if (stats.length > 0) {
@@ -50,13 +59,12 @@ export const addReview = async (req, res) => {
   }
 };
 
-
 // 📖 Get all reviews for a booking
 export const getReviewsByBooking = async (req, res) => {
   try {
     const { bookingId } = req.params;
     const reviews = await Review.find({ booking: bookingId })
-      .populate("user", "name avatar")
+      .populate("user", "username profile.profileImage")
       .sort({ createdAt: -1 });
 
     res.json({ success: true, data: reviews });
@@ -65,16 +73,14 @@ export const getReviewsByBooking = async (req, res) => {
   }
 };
 
-// 📖 Get all reviews for a home (all bookings)
+// 📖 Get all reviews for a home
 export const getReviewsByHomeId = async (req, res) => {
   try {
     const { homeId } = req.params;
 
-    // Find all bookings of this home
     const bookings = await Booking.find({ homeId }).select("_id");
-    const bookingIds = bookings.map(b => b._id);
+    const bookingIds = bookings.map((b) => b._id);
 
-    // Find all reviews for these bookings
     const reviews = await Review.find({ booking: { $in: bookingIds } });
 
     res.json({ success: true, data: reviews });
@@ -99,10 +105,23 @@ export const deleteReview = async (req, res) => {
     // Recalculate home's rating summary
     const homeId = booking.homeId;
     const stats = await Review.aggregate([
-      { $lookup: { from: "bookings", localField: "booking", foreignField: "_id", as: "booking" } },
+      {
+        $lookup: {
+          from: "bookings",
+          localField: "booking",
+          foreignField: "_id",
+          as: "booking",
+        },
+      },
       { $unwind: "$booking" },
       { $match: { "booking.homeId": homeId } },
-      { $group: { _id: "$booking.homeId", averageRating: { $avg: "$rating" }, reviewsCount: { $sum: 1 } } },
+      {
+        $group: {
+          _id: "$booking.homeId",
+          averageRating: { $avg: "$rating" },
+          reviewsCount: { $sum: 1 },
+        },
+      },
     ]);
 
     if (stats.length > 0) {

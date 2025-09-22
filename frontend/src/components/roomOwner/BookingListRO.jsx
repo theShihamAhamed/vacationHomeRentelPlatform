@@ -18,14 +18,15 @@ const BookingsList = ({ onBack }) => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const bookingsPerPage = 10;
-  const { bookings, fetchBookingsByOwnerId, completeBooking, loading } = useBookingStore();
+  const { bookings, fetchBookingsByOwnerId, completeBooking, loading } =
+    useBookingStore();
 
   const ownerId = "64f5a2d9f2d7b23e5a1f2b22";
 
   // Load active bookings
   useEffect(() => {
-  fetchBookingsByOwnerId(ownerId);
-}, [ownerId]);
+    fetchBookingsByOwnerId(ownerId);
+  }, [ownerId]);
 
   // Pagination
   const totalPages = Math.ceil(bookings.length / bookingsPerPage);
@@ -67,15 +68,16 @@ const BookingsList = ({ onBack }) => {
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   };
 
-const completeButtonClicked = async (bookingId) => {
-  try {
-    await completeBooking(bookingId); // complete the booking
-    await fetchBookingsByOwnerId(ownerId); // refetch updated bookings
-  } catch (err) {
-    console.error(err);
-  }
-};
+  const completeButtonClicked = async (bookingId) => {
+    try {
+      await completeBooking(bookingId); // complete the booking
+      await fetchBookingsByOwnerId(ownerId); // refetch updated bookings
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
+  if (loading) return <div className="p-8 text-gray-700">Loading homes...</div>;
 
   return (
     <div className="min-h-screen bg-gray-50">

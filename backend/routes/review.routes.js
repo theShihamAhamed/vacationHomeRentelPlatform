@@ -5,11 +5,12 @@ import {
   deleteReview,
   getReviewsByHomeId,
 } from "../controllers/review.controller.js";
+import { verifyToken } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
 // Add review for a booking (auth required)
-router.post("/:bookingId", addReview);
+router.post("/:bookingId", verifyToken, addReview);
 
 // Get all reviews for a home
 router.get("/home/:homeId", getReviewsByHomeId);

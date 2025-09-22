@@ -35,7 +35,9 @@ export const useHomeStore = create((set) => ({
       return result;
     } catch (error) {
       const message =
-        error.response?.data?.message || error.message || "Failed to create home";
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to create home";
       console.error("Zustand createHome error:", message);
       set({ loading: false, error: message });
       throw new Error(message);
@@ -43,32 +45,32 @@ export const useHomeStore = create((set) => ({
   },
 
   getHomeById: async (id) => {
-  set({ loading: true, error: null });
+    set({ loading: true, error: null });
 
-  try {
-    const res = await axiosInstance.get(`/home/${id}`);
-    set({ loading: false });
-    return res.data.data;
-  } catch (error) {
-    const message = error.response?.data?.message || error.message;
-    set({ loading: false, error: message });
-    throw new Error(message);
-  }
-},
+    try {
+      const res = await axiosInstance.get(`/home/${id}`);
+      set({ loading: false });
+      return res.data.data;
+    } catch (error) {
+      const message = error.response?.data?.message || error.message;
+      set({ loading: false, error: message });
+      throw new Error(message);
+    }
+  },
 
-fetchAllHomes: async () => {
-  set({ loading: true, error: null });
+  fetchAllHomes: async () => {
+    set({ loading: true, error: null });
 
-  try {
-    const res = await axiosInstance.get("/home"); // GET /api/home
-    set({ homes: res.data.data, loading: false });
-  } catch (error) {
-    const message = error.response?.data?.message || error.message;
-    set({ loading: false, error: message });
-    throw new Error(message);
-  }
-},
-// ✅ Get homes by owner ID
+    try {
+      const res = await axiosInstance.get("/home"); // GET /api/home
+      set({ homes: res.data.data, loading: false });
+    } catch (error) {
+      const message = error.response?.data?.message || error.message;
+      set({ loading: false, error: message });
+      throw new Error(message);
+    }
+  },
+  // ✅ Get homes by owner ID
   getHomesByOwner: async (ownerId) => {
     set({ loading: true, error: null });
 
@@ -87,11 +89,33 @@ fetchAllHomes: async () => {
     set({ loading: true, error: null });
 
     try {
-      const res = await axiosInstance.put(`/home/${id}`, updatedData);
+      const formData = new FormData();
+
+      const { images, existingImages, ...rest } = updatedData;
+
+      // ✅ stringify the non-file fields
+      formData.append("data", JSON.stringify(rest));
+
+      // ✅ stringify existing images array (Cloudinary URLs to keep)
+      formData.append("existingImages", JSON.stringify(existingImages || []));
+
+      // ✅ append new images (File objects only)
+      if (images && images.length > 0) {
+        images.forEach((file) => {
+          formData.append("images", file);
+        });
+      }
+
+      const res = await axiosInstance.put(`/home/${id}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
       const updatedHome = res.data.data;
 
       set((state) => ({
-        homes: state.homes.map((home) => (home._id === id ? updatedHome : home)),
+        homes: state.homes.map((home) =>
+          home._id === id ? updatedHome : home
+        ),
         loading: false,
       }));
 
@@ -112,7 +136,9 @@ fetchAllHomes: async () => {
       const updatedHome = res.data.data;
 
       set((state) => ({
-        homes: state.homes.map((home) => (home._id === id ? updatedHome : home)),
+        homes: state.homes.map((home) =>
+          home._id === id ? updatedHome : home
+        ),
         loading: false,
       }));
 
@@ -125,18 +151,19 @@ fetchAllHomes: async () => {
   },
 
   // 🕶️ Owner marks home as unavailable
-  markHomeAsUnavailable: async (id, ownerId) => {
+  toggleAvailable: async (id) => {
     set({ loading: true, error: null });
-
     try {
-      const res = await axiosInstance.put(`/home/owner/unavailable/${id}`, { ownerId });
+      const res = await axiosInstance.put(
+        `/home/owner/toggle-availability/${id}`
+      );
       const updatedHome = res.data.data;
-
       set((state) => ({
-        homes: state.homes.map((home) => (home._id === id ? updatedHome : home)),
+        homes: state.homes.map((home) =>
+          home._id === id ? updatedHome : home
+        ),
         loading: false,
       }));
-
       return updatedHome;
     } catch (error) {
       const message = error.response?.data?.message || error.message;
@@ -145,6 +172,18 @@ fetchAllHomes: async () => {
     }
   },
 
+  deleteHome: async (id) => {
+    set({ loading: true, error: null });
+    try {
+      await axiosInstance.delete(`/home/${id}`);
+      set((state) => ({
+        homes: state.homes.filter((home) => home._id !== id),
+        loading: false,
+      }));
+    } catch (error) {
+      const message = error.response?.data?.message || error.message;
+      set({ loading: false, error: message });
+      throw new Error(message);
+    }
+  },
 }));
-
-

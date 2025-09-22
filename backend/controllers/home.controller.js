@@ -4,7 +4,6 @@ import fs from "fs";
 
 export const createHome = async (req, res) => {
   try {
-
     const HARD_CODED_OWNER_ID = "64f5a2d9f2d7b23e5a1f2b22";
 
     const files = req.files; // multer handles this
@@ -41,7 +40,7 @@ export const createHome = async (req, res) => {
     };
 
     body.ownerId = HARD_CODED_OWNER_ID;
-    
+
     // ✅ Remove top-level location fields
     delete body.longitude;
     delete body.latitude;
@@ -77,7 +76,9 @@ export const getHomeById = async (req, res) => {
     const home = await Home.findById(homeId);
 
     if (!home) {
-      return res.status(404).json({ success: false, message: "Home not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Home not found" });
     }
 
     res.status(200).json({ success: true, data: home });
@@ -103,7 +104,9 @@ export const getHomesByOwner = async (req, res) => {
     const homes = await Home.find({ ownerId }).sort({ createdAt: -1 });
 
     if (!homes.length) {
-      return res.status(404).json({ success: false, message: "No homes found for this owner" });
+      return res
+        .status(404)
+        .json({ success: false, message: "No homes found for this owner" });
     }
 
     res.status(200).json({ success: true, data: homes });
@@ -115,22 +118,42 @@ export const getHomesByOwner = async (req, res) => {
 
 export const updateHome = async (req, res) => {
   try {
-    const homeId = req.params.id;
-    const updates = req.body;
+    const { id } = req.params;
 
-    const updatedHome = await Home.findByIdAndUpdate(homeId, updates, {
-      new: true,
-      runValidators: true,
-    });
+    // Parse structured data and existing images
+    const parsedData = JSON.parse(req.body.data || "{}");
+    const existingImages = req.body.existingImages
+      ? JSON.parse(req.body.existingImages)
+      : [];
 
-    if (!updatedHome) {
-      return res.status(404).json({ success: false, message: "Home not found" });
+    let newImageUrls = [];
+
+    // ✅ Handle new image uploads to Cloudinary
+    if (req.files && req.files.length > 0) {
+      const uploadPromises = req.files.map((file) =>
+        cloudinary.uploader.upload(file.path, { folder: "homes" })
+      );
+
+      const uploaded = await Promise.all(uploadPromises);
+      newImageUrls = uploaded.map((img) => img.secure_url);
+
+      // cleanup local temp files
+      req.files.forEach((file) => fs.unlinkSync(file.path));
     }
 
-    res.status(200).json({ success: true, message: "Home updated", data: updatedHome });
-  } catch (error) {
-    console.error("Error updating home:", error.message);
-    res.status(500).json({ success: false, message: "Server error" });
+    // ✅ Final images = old ones (kept) + newly uploaded
+    const finalImages = [...existingImages, ...newImageUrls];
+
+    const updatedHome = await Home.findByIdAndUpdate(
+      id,
+      { ...parsedData, images: finalImages },
+      { new: true }
+    );
+
+    res.json({ success: true, data: updatedHome });
+  } catch (err) {
+    console.error("Update home failed:", err);
+    res.status(500).json({ success: false, message: "Update failed" });
   }
 };
 
@@ -142,7 +165,9 @@ export const hideHomeByAdmin = async (req, res) => {
 
     const home = await Home.findById(homeId);
     if (!home) {
-      return res.status(404).json({ success: false, message: "Home not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Home not found" });
     }
 
     home.status = "hidden";
@@ -161,32 +186,56 @@ export const hideHomeByAdmin = async (req, res) => {
   }
 };
 
-export const markHomeAsUnavailable = async (req, res) => {
+// controllers/homeController.js
+export const toggleHomeAvailability = async (req, res) => {
   try {
     const homeId = req.params.id;
-    const ownerId = req.body.ownerId;
 
     const home = await Home.findById(homeId);
 
     if (!home) {
-      return res.status(404).json({ success: false, message: "Home not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Home not found" });
     }
 
-    // Ensure the requester is the owner
-    if (home.ownerId.toString() !== ownerId) {
-      return res.status(403).json({ success: false, message: "Unauthorized: Not the owner" });
-    }
-
-    home.status = "unavailable";
+    // Toggle status between 'active' and 'unavailable'
+    home.status = home.status === "active" ? "unavailable" : "active";
     await home.save();
 
     res.status(200).json({
       success: true,
-      message: "Home marked as unavailable",
+      message: `Home ${
+        home.status === "active" ? "unarchived" : "archived"
+      } successfully`,
       data: home,
     });
   } catch (error) {
-    console.error("Error updating home status:", error.message);
+    console.error("Error toggling home status:", error.message);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+export const deleteHome = async (req, res) => {
+  try {
+    const homeId = req.params.id;
+
+    const home = await Home.findById(homeId);
+
+    if (!home) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Home not found" });
+    }
+
+    await home.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: "Home deleted successfully",
+    });
+  } catch (error) {
+    console.error("Error deleting home:", error.message);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };

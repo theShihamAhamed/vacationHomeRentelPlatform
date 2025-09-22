@@ -6,7 +6,7 @@ const Header = ({ activeSection }) => {
   const getSectionTitle = (section) => {
     const titles = {
       dashboard: 'Dashboard',
-      users: 'User Management',
+      add_home: 'Add new home',
       products: 'Product Catalog',
       orders: 'Order Management',
       analytics: 'Analytics & Insights',

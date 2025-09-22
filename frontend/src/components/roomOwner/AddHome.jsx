@@ -2,35 +2,16 @@ import React, { useState, useCallback, useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { GoogleMap } from "@react-google-maps/api";
 import { useHomeStore } from "../../stores/useHomeStore.js";
-import PlacesAutocompleteInput from "../../components/PlacesAutocompleteInput.jsx";
+import PlacesAutocompleteInput from "../PlacesAutocompleteInput.jsx";
 import { useMap } from "../../../provider/GoogleMapsProvider.jsx";
+import { provinceDistricts } from "../../const/provinceDistricts.js";
+import { MapPin } from "lucide-react";
+import { featureGroups } from "../../const/featureGroups.jsx";
 
-const containerStyle = {
-  width: "100%",
-  height: "300px",
-};
-
-const defaultCenter = {
-  lat: 6.9271,
-  lng: 79.8612,
-};
+const containerStyle = { width: "100%", height: "300px" };
+const defaultCenter = { lat: 6.9271, lng: 79.8612 };
 
 export default function AddNewHome() {
-  const feature = [
-    "AC Rooms",
-    "Luxury Specs",
-    "Hot Water",
-    "Mainline Water",
-    "3 Phase Electricity",
-    "Colonial Architecture",
-    "Garage",
-    "Lawn/Garden",
-    "Attached Toilets",
-    "Maid's Toilet",
-    "Overhead Water Storage",
-    "24 Hour Security",
-    "Internet",
-  ];
   const methods = useForm({
     defaultValues: {
       title: "",
@@ -68,6 +49,8 @@ export default function AddNewHome() {
   const [images, setImages] = useState([]);
   const [markerPosition, setMarkerPosition] = useState(defaultCenter);
 
+  const selectedProvince = watch("province");
+
   const mapRef = useRef(null);
   const markerRef = useRef(null);
 
@@ -79,9 +62,7 @@ export default function AddNewHome() {
     setMarkerPosition({ lat, lng });
     setValue("latitude", lat);
     setValue("longitude", lng);
-    if (markerRef.current) {
-      markerRef.current.setPosition({ lat, lng });
-    }
+    if (markerRef.current) markerRef.current.setPosition({ lat, lng });
   };
 
   const onMapClick = useCallback(
@@ -102,17 +83,18 @@ export default function AddNewHome() {
           title: "Property Location",
           draggable: true,
         });
-
         markerRef.current.addListener("dragend", (event) => {
-          const lat = event.latLng.lat();
-          const lng = event.latLng.lng();
-          updateMarkerPosition(lat, lng);
+          updateMarkerPosition(event.latLng.lat(), event.latLng.lng());
         });
       } else {
         markerRef.current.setPosition(markerPosition);
       }
     }
   }, [isLoaded, markerPosition]);
+
+  useEffect(() => {
+    console.log("Updated marker position:", markerPosition);
+  }, [markerPosition]);
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
@@ -123,11 +105,17 @@ export default function AddNewHome() {
     setImages((prev) => [...prev, ...files]);
   };
 
-  const removeImage = (index) => {
+  const removeImage = (index) =>
     setImages((prev) => prev.filter((_, i) => i !== index));
-  };
 
   const onSubmit = async (data) => {
+    if (!selectedProvince) {
+      methods.setError("province", {
+        type: "manual",
+        message: "Please select a province",
+      });
+      return;
+    }
     const homeData = { ...data, images };
     try {
       await createHome(homeData);
@@ -143,146 +131,399 @@ export default function AddNewHome() {
     return <p className="text-red-500 text-center">Map failed to load</p>;
 
   return (
-    <div className="p-6">
+    <div className="max-w-6xl mx-auto p-6 md:p-10">
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
           {/* Basic Info */}
-          <section className="bg-white shadow-sm border border-slate-200 rounded-xl p-6 space-y-4">
+          <section className="bg-white shadow-sm border border-slate-200 rounded-xl p-6 space-y-6">
             <h2 className="text-xl font-semibold text-slate-700">Basic Info</h2>
-            <input
-              {...register("title", { required: "Title is required" })}
-              placeholder="Title"
-              className="border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition rounded-lg p-3 w-full"
-            />
-            {errors.title && (
-              <p className="text-red-500 text-sm">{errors.title.message}</p>
-            )}
-            <textarea
-              {...register("description")}
-              placeholder="Description"
-              rows={4}
-              className="border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition rounded-lg p-3 w-full"
-            />
+            <div className="space-y-4">
+              <div>
+                <label
+                  htmlFor="title"
+                  className="block mb-1 text-sm font-medium text-slate-600"
+                >
+                  Title
+                </label>
+                <input
+                  id="title"
+                  {...register("title", {
+                    required: "Title is required",
+                    minLength: {
+                      value: 10,
+                      message: "Title must be at least 10 characters",
+                    },
+                    maxLength: {
+                      value: 100,
+                      message: "Title must not exceed 100 characters",
+                    },
+                  })}
+                  placeholder="Enter a title"
+                  className="border border-slate-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
+                />
+                {errors.title && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.title.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="description"
+                  className="block mb-1 text-sm font-medium text-slate-600"
+                >
+                  Description
+                </label>
+                <textarea
+                  id="description"
+                  {...register("description", {
+                    required: "Description is required",
+                    maxLength: {
+                      value: 5000,
+                      message: "Description must not exceed 5000 characters",
+                    },
+                  })}
+                  placeholder="Write a short description"
+                  rows={4}
+                  className="border border-slate-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none resize-none"
+                />
+                {errors.description && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.description.message}
+                  </p>
+                )}
+              </div>
+            </div>
           </section>
 
           {/* Location */}
-          <section className="bg-white shadow-sm border border-slate-200 rounded-xl p-6 space-y-4">
+          <section className="bg-white shadow-sm border border-slate-200 rounded-xl p-6 lg:p-8 space-y-8">
             <h2 className="text-xl font-semibold text-slate-700">Location</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <PlacesAutocompleteInput
-                name="province"
-                label="Province"
-                register={register}
-                setValue={setValue}
-                watch={watch}
-                validation={{ required: "Province required" }}
-                options={{
-                  types: ["administrative_area_level_1"],
-                  componentRestrictions: { country: "lk" },
-                }}
-              />
-              <PlacesAutocompleteInput
-                name="district"
-                label="District"
-                register={register}
-                setValue={setValue}
-                watch={watch}
-                validation={{ required: "District required" }}
-                options={{
-                  types: ["administrative_area_level_2"],
-                  componentRestrictions: { country: "lk" },
-                }}
-              />
-              <PlacesAutocompleteInput
-                name="city"
-                label="City"
-                register={register}
-                setValue={setValue}
-                watch={watch}
-                validation={{ required: "City required" }}
-                options={{
-                  types: ["locality"],
-                  componentRestrictions: { country: "lk" },
-                }}
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-6">
+              {/* Province */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="province"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Province
+                </label>
+                <select
+                  id="province"
+                  {...register("province", {
+                    required: "Province is required",
+                  })}
+                  onChange={(e) => {
+                    setValue("province", e.target.value);
+                    setValue("district", "");
+                    if (errors.province) methods.clearErrors("province");
+                  }}
+                  className="border border-slate-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition"
+                >
+                  <option value="">Select Province</option>
+                  {Object.keys(provinceDistricts).map((province) => (
+                    <option key={province} value={province}>
+                      {province}
+                    </option>
+                  ))}
+                </select>
+                {errors.province && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.province.message}
+                  </p>
+                )}
+              </div>
+
+              {/* District */}
+              <div className="space-y-2 relative">
+                <label
+                  htmlFor="district"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  District
+                </label>
+                {selectedProvince ? (
+                  <select
+                    id="district"
+                    {...register("district", {
+                      required: "District is required",
+                    })}
+                    className="border border-slate-300 p-3 rounded-lg w-full cursor-pointer"
+                  >
+                    <option value="">Select District</option>
+                    {provinceDistricts[selectedProvince]?.map((district) => (
+                      <option key={district} value={district}>
+                        {district}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div
+                    className="border border-slate-300 p-3 rounded-lg w-full cursor-not-allowed bg-gray-100 text-gray-500 select-none"
+                    onClick={() =>
+                      methods.setError("province", {
+                        type: "manual",
+                        message: "Please select a province first",
+                      })
+                    }
+                  >
+                    Select District
+                  </div>
+                )}
+                {errors.district && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.district.message}
+                  </p>
+                )}
+              </div>
+
+              {/* City */}
+              <div className="space-y-2">
+                <PlacesAutocompleteInput
+                  name="city"
+                  label="City"
+                  register={register}
+                  setValue={setValue}
+                  watch={watch}
+                  rules={{
+                    required: "City is required",
+                    maxLength: {
+                      value: 100,
+                      message: "City must not exceed 100 characters",
+                    },
+                  }}
+                  options={{
+                    types: ["locality"],
+                    componentRestrictions: { country: "lk" },
+                  }}
+                  className="border border-slate-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition placeholder:text-slate-400"
+                />
+              </div>
             </div>
 
-            <input
-              {...register("address", { required: "Address required" })}
-              placeholder="Address"
-              className="border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition rounded-lg p-3 w-full"
-            />
-
-            <div className="h-[300px] rounded-lg overflow-hidden border border-slate-300">
-              {isLoaded ? (
-                <GoogleMap
-                  mapContainerStyle={containerStyle}
-                  center={markerPosition}
-                  zoom={10}
-                  onClick={onMapClick}
-                  onLoad={onMapLoad}
-                />
-              ) : (
-                <p className="text-center text-slate-500">Loading map...</p>
+            {/* Address */}
+            <div className="space-y-2">
+              <label
+                htmlFor="address"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Address
+              </label>
+              <input
+                id="address"
+                {...register("address", {
+                  required: "Address is required",
+                  maxLength: {
+                    value: 200,
+                    message: "Address must not exceed 200 characters",
+                  },
+                })}
+                placeholder="Street address or landmark"
+                className="border border-slate-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition placeholder:text-slate-400"
+              />
+              {errors.address && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.address.message}
+                </p>
               )}
+            </div>
+
+            {/* Map */}
+            <div className="space-y-3">
+              <div className="h-[300px] rounded-lg overflow-hidden border border-slate-300 bg-slate-100 relative shadow-md ring-1 ring-slate-200">
+                {isLoaded ? (
+                  <GoogleMap
+                    mapContainerStyle={containerStyle}
+                    center={markerPosition}
+                    zoom={10}
+                    onClick={onMapClick}
+                    onLoad={onMapLoad}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-slate-500">Loading map...</p>
+                  </div>
+                )}
+              </div>
+              <div className="mt-1 rounded-lg border border-blue-700 bg-blue-50 px-4 py-3 flex items-center gap-2 text-[15px] text-blue-900 font-medium">
+                <MapPin className="w-4 h-4 text-blue-700" />
+                <span>
+                  Click on the map to place a marker. You can drag it to mark
+                  the exact location of your home.
+                </span>
+              </div>
             </div>
           </section>
 
           {/* Pricing & Capacity */}
-          <section className="bg-white shadow-sm border border-slate-200 rounded-xl p-6 space-y-4">
+          <section className="bg-white shadow-sm border border-slate-200 rounded-xl p-6 lg:p-8 space-y-8">
             <h2 className="text-xl font-semibold text-slate-700">
               Pricing & Capacity
             </h2>
-            <input
-              {...register("price", {
-                required: "Price required",
-                valueAsNumber: true,
-              })}
-              placeholder="Price"
-              type="number"
-              className="border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition rounded-lg p-3 w-full"
-            />
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {[
-                { name: "bedrooms", placeholder: "Bedrooms" },
-                { name: "bathrooms", placeholder: "Bathrooms/WCs" },
-                { name: "floorArea", placeholder: "Floor Area (sq.ft.)" },
-                { name: "floors", placeholder: "No. of Floors" },
-                { name: "landArea", placeholder: "Land Area" },
-                { name: "parking", placeholder: "Car Parking Spaces" },
-              ].map((field) => (
+            <div className="space-y-2">
+              <label
+                htmlFor="price"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Price (LKR)
+              </label>
+              <div className="relative">
                 <input
-                  key={field.name}
-                  {...register(field.name, { valueAsNumber: true })}
-                  placeholder={field.placeholder}
+                  id="price"
+                  {...register("price", {
+                    required: "Price is required",
+                    min: { value: 1000, message: "Price must be at least 1000" },
+                    max: { value: 1000000, message: "Price must not exceed 1,000,000" },
+                    pattern: {
+                      value: /^\d+$/,
+                      message: "Price must be a whole number",
+                    },
+                  })}
+                  placeholder="Enter price"
                   type="number"
-                  className="border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition rounded-lg p-3"
+                  className="border border-slate-300 p-3 rounded-lg w-full pr-16 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition placeholder:text-slate-400"
                 />
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-500">
+                  LKR
+                </span>
+                {errors.price && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.price.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-6">
+              {[
+                {
+                  name: "bedrooms",
+                  label: "Bedrooms",
+                  min: 0,
+                  max: 20,
+                },
+                {
+                  name: "bathrooms",
+                  label: "Bathrooms/WCs",
+                  min: 0,
+                  max: 20,
+                },
+                {
+                  name: "floorArea",
+                  label: "Floor Area",
+                  unit: "sq.ft.",
+                  min: 50,
+                  max: 10000,
+                },
+                {
+                  name: "floors",
+                  label: "No. of Floors",
+                  min: 1,
+                  max: 10,
+                },
+                {
+                  name: "landArea",
+                  label: "Land Area",
+                  unit: "perches",
+                  min: 100,
+                  max: 100000,
+                },
+                {
+                  name: "parking",
+                  label: "Car Parking Spaces",
+                  min: 0,
+                  max: 10,
+                },
+              ].map((field) => (
+                <div key={field.name} className="space-y-2">
+                  <label
+                    htmlFor={field.name}
+                    className="block text-sm font-medium text-slate-700"
+                  >
+                    {field.label}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id={field.name}
+                      {...register(field.name, {
+                        required: `${field.label} is required`,
+                        min: {
+                          value: field.min,
+                          message: `${field.label} must be at least ${field.min}`,
+                        },
+                        max: {
+                          value: field.max,
+                          message: `${field.label} must not exceed ${field.max}`,
+                        },
+                        pattern: {
+                          value: /^\d+$/,
+                          message: `${field.label} must be a whole number`,
+                        },
+                      })}
+                      placeholder={field.label}
+                      type="number"
+                      className="border border-slate-300 p-3 rounded-lg w-full pr-16 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition placeholder:text-slate-400"
+                    />
+                    {field.unit && (
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-500">
+                        {field.unit}
+                      </span>
+                    )}
+                    {errors[field.name] && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors[field.name].message}
+                      </p>
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
           </section>
 
-          {/* Features */}
-          <section className="bg-white shadow-sm border border-slate-200 rounded-xl p-6 space-y-4">
+          {/* Property Features */}
+          <section className="bg-white shadow-sm border border-slate-200 rounded-xl p-6 lg:p-8 space-y-8">
             <h2 className="text-xl font-semibold text-slate-700">
               Property Features
             </h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-              {feature.map((feature) => (
-                <label
-                  key={feature}
-                  className="flex items-center gap-2 text-slate-600"
-                >
-                  <input
-                    type="checkbox"
-                    {...register("features")}
-                    value={feature}
-                    className="rounded text-blue-600 focus:ring-blue-500"
-                  />
-                  {feature}
-                </label>
-              ))}
-            </div>
+            {featureGroups.map((group) => (
+              <div key={group.title} className="space-y-4">
+                <h3 className="text-sm font-semibold text-slate-600">
+                  {group.title}
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
+                  {group.features.map((feature) => (
+                    <div
+                      key={feature.name}
+                      className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition"
+                    >
+                      <input
+                        type="checkbox"
+                        {...register("features", {
+                          validate: (value) =>
+                            value.length > 0 || "Select at least one feature",
+                        })}
+                        value={feature.name}
+                        id={`feature-${feature.name}`}
+                        className="accent-blue-600 w-4 h-4"
+                      />
+                      <label
+                        htmlFor={`feature-${feature.name}`}
+                        className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer"
+                      >
+                        {feature.icon}
+                        {feature.name}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {errors.features && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.features.message}
+              </p>
+            )}
           </section>
 
           {/* Images */}
@@ -323,7 +564,7 @@ export default function AddNewHome() {
           </section>
 
           {/* Submit */}
-          <div className="flex gap-4 items-center">
+          <div className="flex gap-4 items-center justify-end">
             <button
               type="submit"
               disabled={loading}

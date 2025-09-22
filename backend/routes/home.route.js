@@ -7,7 +7,8 @@ import {
   getHomesByOwner,
   updateHome,
   hideHomeByAdmin,
-  markHomeAsUnavailable,
+  toggleHomeAvailability,
+  deleteHome,
 } from "../controllers/home.controller.js";
 
 const router = express.Router();
@@ -26,12 +27,15 @@ router.get("/", getAllHomes);
 router.get("/owner/:ownerId", getHomesByOwner);
 
 // ✏️ Update home details (owner or admin)
-router.put("/:id", updateHome);
+router.put("/:id", upload.array("images", 10), updateHome);
 
 // 🚫 Admin hides home due to violation
 router.put("/admin/hide/:id", hideHomeByAdmin);
 
-// 🕶️ Owner marks home as unavailable
-router.put("/owner/unavailable/:id", markHomeAsUnavailable);
+// 🕶️ Owner toggles home availability
+router.put("/owner/toggle-availability/:id", toggleHomeAvailability);
+
+// ❌ Delete a home
+router.delete("/:id", deleteHome);
 
 export default router;
