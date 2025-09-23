@@ -7,7 +7,7 @@ export const useReviewStore = create((set) => ({
   loading: false,
   error: null,
 
-  // Fetch reviews for a specific booking
+  // Fetch reviews for a booking
   fetchReviewsByBooking: async (bookingId) => {
     set({ loading: true, error: null });
     try {
@@ -20,7 +20,7 @@ export const useReviewStore = create((set) => ({
     }
   },
 
-  // Fetch reviews for a home (all bookings)
+  // Fetch reviews for a home
   fetchReviewsByHome: async (homeId) => {
     set({ loading: true, error: null });
     try {
@@ -33,7 +33,7 @@ export const useReviewStore = create((set) => ({
     }
   },
 
-  // Add a review for a booking
+  // Add a review
   addReview: async (bookingId, reviewData) => {
     set({ loading: true, error: null });
     try {
@@ -43,6 +43,27 @@ export const useReviewStore = create((set) => ({
         loading: false,
       }));
       toast.success("Review added successfully!");
+    } catch (error) {
+      const message = error.response?.data?.message || error.message;
+      set({ loading: false, error: message });
+      toast.error(message);
+    }
+  },
+
+  // Owner reply
+  replyToReview: async (reviewId, replyText) => {
+    set({ loading: true, error: null });
+    try {
+      const res = await axiosInstance.put(`/review/${reviewId}/reply`, {
+        text: replyText,
+      });
+      set((state) => ({
+        reviews: state.reviews.map((r) =>
+          r._id === reviewId ? res.data.data : r
+        ),
+        loading: false,
+      }));
+      toast.success("Reply added successfully!");
     } catch (error) {
       const message = error.response?.data?.message || error.message;
       set({ loading: false, error: message });

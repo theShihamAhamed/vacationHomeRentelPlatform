@@ -4,8 +4,6 @@ import fs from "fs";
 
 export const createHome = async (req, res) => {
   try {
-    const HARD_CODED_OWNER_ID = "64f5a2d9f2d7b23e5a1f2b22";
-
     const files = req.files; // multer handles this
     const body = JSON.parse(req.body.data); // frontend sends JSON string in 'data'
 
@@ -39,7 +37,7 @@ export const createHome = async (req, res) => {
       province: body.province,
     };
 
-    body.ownerId = HARD_CODED_OWNER_ID;
+    body.ownerId = req.user._id;
 
     // ✅ Remove top-level location fields
     delete body.longitude;
@@ -97,10 +95,10 @@ export const getAllHomes = async (req, res) => {
   }
 };
 
-// ✅ Get homes by owner ID
+// 👤 Get homes for the logged-in owner
 export const getHomesByOwner = async (req, res) => {
   try {
-    const ownerId = req.params.ownerId;
+    const ownerId = req.user._id; // ✅ from JWT
     const homes = await Home.find({ ownerId }).sort({ createdAt: -1 });
 
     if (!homes.length) {

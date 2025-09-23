@@ -2,23 +2,14 @@ import mongoose from "mongoose";
 
 const bookingSchema = new mongoose.Schema(
   {
-    homeId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Home",
-      required: true,
-    },
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    homeId: { type: mongoose.Schema.Types.ObjectId, ref: "Home", required: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
 
-    fullName: { type: String, required: true },
-    phoneNumber: { type: String, required: true },
-    idCardNumber: { type: String, required: true },
-
-    // Array of booked nights (excluding check-out day)
     bookedDates: [{ type: Date, required: true }],
     checkInDate: { type: Date, required: true },
     checkOutDate: { type: Date, required: true },
 
-    totalPrice: { type: Number },
+    totalPrice: { type: Number, required: true },
 
     status: {
       type: String,
@@ -26,7 +17,7 @@ const bookingSchema = new mongoose.Schema(
       default: "pending",
     },
 
-    refundReason: { type: String }, // only if user cancels
+    refundReason: { type: String },
   },
   { timestamps: true }
 );

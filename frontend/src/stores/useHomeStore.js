@@ -1,28 +1,25 @@
 import axiosInstance from "../lib/axios.js";
 import { create } from "zustand";
 
+axiosInstance.defaults.withCredentials = true;
+
 export const useHomeStore = create((set) => ({
   homes: [],
   loading: false,
   error: null,
 
+  // 🏠 Create new home
   createHome: async (homeData) => {
     set({ loading: true, error: null });
 
     try {
       const formData = new FormData();
-
       const { images, ...rest } = homeData;
       formData.append("data", JSON.stringify(rest));
-
-      images.forEach((file) => {
-        formData.append("images", file);
-      });
+      images.forEach((file) => formData.append("images", file));
 
       const res = await axiosInstance.post("/home", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
+        headers: { "Content-Type": "multipart/form-data" },
       });
 
       const result = res.data;
@@ -38,15 +35,14 @@ export const useHomeStore = create((set) => ({
         error.response?.data?.message ||
         error.message ||
         "Failed to create home";
-      console.error("Zustand createHome error:", message);
       set({ loading: false, error: message });
       throw new Error(message);
     }
   },
 
+  // 🔍 Get home by ID
   getHomeById: async (id) => {
     set({ loading: true, error: null });
-
     try {
       const res = await axiosInstance.get(`/home/${id}`);
       set({ loading: false });
@@ -58,11 +54,11 @@ export const useHomeStore = create((set) => ({
     }
   },
 
+  // 📋 Get all homes (public)
   fetchAllHomes: async () => {
     set({ loading: true, error: null });
-
     try {
-      const res = await axiosInstance.get("/home"); // GET /api/home
+      const res = await axiosInstance.get("/home");
       set({ homes: res.data.data, loading: false });
     } catch (error) {
       const message = error.response?.data?.message || error.message;
@@ -70,12 +66,12 @@ export const useHomeStore = create((set) => ({
       throw new Error(message);
     }
   },
-  // ✅ Get homes by owner ID
-  getHomesByOwner: async (ownerId) => {
+
+  // 👤 Get homes for logged-in owner
+  getHomesByOwner: async () => {
     set({ loading: true, error: null });
-
     try {
-      const res = await axiosInstance.get(`/home/owner/${ownerId}`);
+      const res = await axiosInstance.get("/home/owner");
       set({ homes: res.data.data, loading: false });
     } catch (error) {
       const message = error.response?.data?.message || error.message;
@@ -84,26 +80,16 @@ export const useHomeStore = create((set) => ({
     }
   },
 
-  // ✏️ Update home details
+  // ✏️ Update home
   updateHome: async (id, updatedData) => {
     set({ loading: true, error: null });
-
     try {
       const formData = new FormData();
-
       const { images, existingImages, ...rest } = updatedData;
-
-      // ✅ stringify the non-file fields
       formData.append("data", JSON.stringify(rest));
-
-      // ✅ stringify existing images array (Cloudinary URLs to keep)
       formData.append("existingImages", JSON.stringify(existingImages || []));
-
-      // ✅ append new images (File objects only)
       if (images && images.length > 0) {
-        images.forEach((file) => {
-          formData.append("images", file);
-        });
+        images.forEach((file) => formData.append("images", file));
       }
 
       const res = await axiosInstance.put(`/home/${id}`, formData, {
@@ -127,10 +113,9 @@ export const useHomeStore = create((set) => ({
     }
   },
 
-  // 🚫 Admin hides home due to violation
+  // 🚫 Admin hides home
   hideHomeByAdmin: async (id, reason) => {
     set({ loading: true, error: null });
-
     try {
       const res = await axiosInstance.put(`/home/admin/hide/${id}`, { reason });
       const updatedHome = res.data.data;
@@ -150,7 +135,7 @@ export const useHomeStore = create((set) => ({
     }
   },
 
-  // 🕶️ Owner marks home as unavailable
+  // 🕶️ Toggle availability
   toggleAvailable: async (id) => {
     set({ loading: true, error: null });
     try {
@@ -172,6 +157,7 @@ export const useHomeStore = create((set) => ({
     }
   },
 
+  // ❌ Delete home
   deleteHome: async (id) => {
     set({ loading: true, error: null });
     try {

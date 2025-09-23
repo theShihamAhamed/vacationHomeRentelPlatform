@@ -4,21 +4,25 @@ import {
   getReviewsByBooking,
   deleteReview,
   getReviewsByHomeId,
+  replyToReview,
 } from "../controllers/review.controller.js";
 import { verifyToken } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-// Add review for a booking (auth required)
+// Add review (user only)
 router.post("/:bookingId", verifyToken, addReview);
 
-// Get all reviews for a home
+// Get reviews for a home
 router.get("/home/:homeId", getReviewsByHomeId);
 
 // Get reviews for a booking
-router.get("/:bookingId", getReviewsByBooking);
+router.get("/booking/:bookingId", getReviewsByBooking);
 
-// Delete review (auth required)
-router.delete("/:reviewId", deleteReview);
+// Owner reply to review
+router.put("/:reviewId/reply", verifyToken, replyToReview);
+
+// Delete review
+router.delete("/:reviewId", verifyToken, deleteReview);
 
 export default router;

@@ -3,12 +3,15 @@ import axiosInstance from "../lib/axios.js";
 import { create } from "zustand";
 import toast from "react-hot-toast";
 
+// Ensure axios always sends cookies (JWT stored in cookies)
+axiosInstance.defaults.withCredentials = true;
+
 export const useBookingStore = create((set, get) => ({
   bookings: [],
   loading: false,
   error: null,
 
-  // ✅ Fetch all bookings
+  // ✅ Fetch all bookings (admin only)
   fetchAllBookings: async () => {
     set({ loading: true, error: null });
     try {
@@ -16,12 +19,14 @@ export const useBookingStore = create((set, get) => ({
       set({ bookings: res.data.data, loading: false });
     } catch (error) {
       const message = error.response?.data?.message || error.message;
+      if (error.response?.status === 401)
+        toast.error("Unauthorized. Please log in.");
       set({ loading: false, error: message });
       throw new Error(message);
     }
   },
 
-  // ✅ Fetch bookings for a specific home
+  // ✅ Fetch bookings for a specific home (public for disabling calendar dates)
   fetchBookingsByHomeId: async (homeId) => {
     set({ loading: true, error: null });
     try {
@@ -34,44 +39,73 @@ export const useBookingStore = create((set, get) => ({
     }
   },
 
-  // ✅ Fetch bookings for a specific owner
-  fetchBookingsByOwnerId: async (ownerId) => {
+  // ✅ Fetch bookings for the logged-in owner
+  fetchBookingsForOwner: async () => {
     set({ loading: true, error: null });
     try {
-      const res = await axiosInstance.get(`/booking/owner/${ownerId}`);
+      const res = await axiosInstance.get(`/booking/owner`);
       set({ bookings: res.data.data, loading: false });
     } catch (error) {
       const message = error.response?.data?.message || error.message;
+      if (error.response?.status === 403) toast.error("Access denied.");
       set({ loading: false, error: message });
-      toast.error(message);
       throw new Error(message);
     }
   },
 
-  // ✅ Complete a booking
+  // ✅ Complete a booking (room owner or admin)
   completeBooking: async (bookingId) => {
     set({ loading: true, error: null });
     try {
-      const { data } = await axiosInstance.post(`/booking/complete/${bookingId}`);
+      const { data } = await axiosInstance.post(
+        `/booking/complete/${bookingId}`
+      );
 
       if (data.success) {
-        // Remove completed booking from state
         set((state) => ({
           bookings: state.bookings.filter((b) => b._id !== bookingId),
           loading: false,
         }));
         toast.success("Booking marked as completed!");
       }
-    } catch (err) {
+    } catch (error) {
       const message =
-        err.response?.data?.message || "Something went wrong. Try again.";
+        error.response?.data?.message || "Something went wrong. Try again.";
+      if (error.response?.status === 403) toast.error("Access denied.");
+      else toast.error(message);
       set({ loading: false, error: message });
-      toast.error(message);
       throw new Error(message);
     }
   },
 
-  // ✅ Create new booking
+  // ✅ Activate a booking (room owner or admin)
+  activateBooking: async (bookingId) => {
+    set({ loading: true, error: null });
+    try {
+      const { data } = await axiosInstance.post(
+        `/booking/activate/${bookingId}`
+      );
+
+      if (data.success) {
+        set((state) => ({
+          bookings: state.bookings.map((b) =>
+            b._id === bookingId ? { ...b, status: "active" } : b
+          ),
+          loading: false,
+        }));
+        toast.success("Booking marked as active (checked in)!");
+      }
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Something went wrong. Try again.";
+      if (error.response?.status === 403) toast.error("Access denied.");
+      else toast.error(message);
+      set({ loading: false, error: message });
+      throw new Error(message);
+    }
+  },
+
+  // ✅ Create new booking (user only)
   createBooking: async (bookingData) => {
     set({ loading: true, error: null });
     try {
@@ -87,14 +121,18 @@ export const useBookingStore = create((set, get) => ({
       return result;
     } catch (error) {
       const message =
-        error.response?.data?.message || error.message || "Failed to create booking";
+        error.response?.data?.message ||
+        error.message ||
+        "Failed to create booking";
+      if (error.response?.status === 401)
+        toast.error("Unauthorized. Please log in.");
+      else toast.error(message);
       set({ loading: false, error: message });
-      toast.error(message);
       throw new Error(message);
     }
   },
 
-  // ✅ Get booking by ID
+  // ✅ Get booking by ID (user, owner, or admin)
   getBookingById: async (id) => {
     set({ loading: true, error: null });
     try {
@@ -103,8 +141,33 @@ export const useBookingStore = create((set, get) => ({
       return res.data.data;
     } catch (error) {
       const message = error.response?.data?.message || error.message;
+      if (error.response?.status === 403) toast.error("Access denied.");
+      else if (error.response?.status === 401)
+        toast.error("Unauthorized. Please log in.");
+      else toast.error(message);
       set({ loading: false, error: message });
+      throw new Error(message);
+    }
+  },
+
+  // ✅ Delete a booking
+  deleteBooking: async (bookingId) => {
+    set({ loading: true, error: null });
+    try {
+      const { data } = await axiosInstance.delete(`/booking/${bookingId}`);
+
+      if (data.success) {
+        set((state) => ({
+          bookings: state.bookings.filter((b) => b._id !== bookingId),
+          loading: false,
+        }));
+        toast.success("Booking deleted successfully!");
+      }
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Something went wrong. Try again.";
       toast.error(message);
+      set({ loading: false, error: message });
       throw new Error(message);
     }
   },

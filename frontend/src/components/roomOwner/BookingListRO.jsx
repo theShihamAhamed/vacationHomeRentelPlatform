@@ -3,10 +3,7 @@ import {
   Search,
   Filter,
   Calendar,
-  User,
   MapPin,
-  Phone,
-  Mail,
   CalendarCheck,
   Trash2,
   Download,
@@ -18,20 +15,36 @@ const BookingsList = ({ onBack }) => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const bookingsPerPage = 10;
-  const { bookings, fetchBookingsByOwnerId, completeBooking, loading } =
-    useBookingStore();
 
-  const ownerId = "64f5a2d9f2d7b23e5a1f2b22";
+  const {
+    bookings,
+    fetchBookingsForOwner,
+    activateBooking,
+    deleteBooking,
+    loading,
+  } = useBookingStore();
 
-  // Load active bookings
+  // Load bookings
   useEffect(() => {
-    fetchBookingsByOwnerId(ownerId);
-  }, [ownerId]);
+    fetchBookingsForOwner();
+  }, [fetchBookingsForOwner]);
+
+  // Filtering + searching
+  const filteredBookings = bookings.filter((b) => {
+    const matchesSearch =
+      b.homeId?.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      b._id.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus =
+      statusFilter === "all" ? true : b.status === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
 
   // Pagination
-  const totalPages = Math.ceil(bookings.length / bookingsPerPage);
+  const totalPages = Math.ceil(filteredBookings.length / bookingsPerPage);
   const startIndex = (currentPage - 1) * bookingsPerPage;
-  const currentBookings = bookings.slice(
+  const currentBookings = filteredBookings.slice(
     startIndex,
     startIndex + bookingsPerPage
   );
@@ -42,11 +55,14 @@ const BookingsList = ({ onBack }) => {
       pending: "bg-yellow-100 text-yellow-800",
       cancelled: "bg-red-100 text-red-800",
       completed: "bg-blue-100 text-blue-800",
+      active: "bg-purple-100 text-purple-800",
     };
 
     return (
       <span
-        className={`px-3 py-1 rounded-full text-xs font-medium ${statusStyles[status]}`}
+        className={`px-3 py-1 rounded-full text-xs font-medium ${
+          statusStyles[status] || "bg-gray-100 text-gray-800"
+        }`}
       >
         {status.charAt(0).toUpperCase() + status.slice(1)}
       </span>
@@ -68,20 +84,34 @@ const BookingsList = ({ onBack }) => {
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   };
 
-  const completeButtonClicked = async (bookingId) => {
+  // ✅ Activate booking
+  const activateBookingAction = async (bookingId) => {
     try {
-      await completeBooking(bookingId); // complete the booking
-      await fetchBookingsByOwnerId(ownerId); // refetch updated bookings
+      await activateBooking(bookingId);
+      await fetchBookingsForOwner();
     } catch (err) {
       console.error(err);
     }
   };
 
-  if (loading) return <div className="p-8 text-gray-700">Loading homes...</div>;
+  // ✅ Delete booking
+  const deleteBookingAction = async (bookingId) => {
+    if (window.confirm("Are you sure you want to delete this booking?")) {
+      try {
+        await deleteBooking(bookingId);
+        await fetchBookingsForOwner();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  if (loading)
+    return <div className="p-8 text-gray-700">Loading bookings...</div>;
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="w-full mx-auto px-29">
+      <div className="w-full mx-auto px-6">
         {/* Filters and Search */}
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
@@ -90,7 +120,7 @@ const BookingsList = ({ onBack }) => {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                 <input
                   type="text"
-                  placeholder="Search by guest name, property, or booking ID..."
+                  placeholder="Search by property or booking ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none w-80"
@@ -105,18 +135,18 @@ const BookingsList = ({ onBack }) => {
                   className="border border-gray-200 rounded-lg px-4 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
                 >
                   <option value="all">All Status</option>
-                  <option value="confirmed">Confirmed</option>
                   <option value="pending">Pending</option>
                   <option value="cancelled">Cancelled</option>
                   <option value="completed">Completed</option>
+                  <option value="active">Active</option>
                 </select>
               </div>
             </div>
 
             <div className="flex items-center gap-8">
               <div className="text-sm text-gray-600">
-                <span className="font-medium">{bookings.length}</span> bookings
-                found
+                <span className="font-medium">{filteredBookings.length}</span>{" "}
+                bookings found
               </div>
               <div className="flex items-center space-x-3">
                 <button className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200">
@@ -136,9 +166,6 @@ const BookingsList = ({ onBack }) => {
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Booking ID
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Guest Details
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Property
@@ -173,30 +200,6 @@ const BookingsList = ({ onBack }) => {
                       </div>
                     </td>
 
-                    {/* Guest */}
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-10 w-10">
-                          <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                            <User className="h-5 w-5 text-blue-600" />
-                          </div>
-                        </div>
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900">
-                            {booking.fullName}
-                          </div>
-                          <div className="text-sm text-gray-500 flex items-center">
-                            <Phone className="h-3 w-3 mr-1" />
-                            {booking.phoneNumber}
-                          </div>
-                          <div className="text-sm text-gray-500 flex items-center">
-                            <Mail className="h-3 w-3 mr-1" />
-                            {booking.idCardNumber}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-
                     {/* Property */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">
@@ -208,7 +211,11 @@ const BookingsList = ({ onBack }) => {
                         {booking.homeId?.location?.province}
                       </div>
                       <div className="text-sm text-gray-500">
-                        {booking.bookedDates?.length} nights
+                        {calculateNights(
+                          booking.checkInDate,
+                          booking.checkOutDate
+                        )}{" "}
+                        nights
                       </div>
                     </td>
 
@@ -231,13 +238,6 @@ const BookingsList = ({ onBack }) => {
                         <div className="text-gray-600 ml-6">
                           {formatDate(booking.checkOutDate)}
                         </div>
-                      </div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        {calculateNights(
-                          booking.checkInDate,
-                          booking.checkOutDate
-                        )}{" "}
-                        nights
                       </div>
                     </td>
 
@@ -267,13 +267,21 @@ const BookingsList = ({ onBack }) => {
                     {/* Actions */}
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center space-x-2">
-                        <button className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-50 transition-colors duration-200">
-                          <CalendarCheck
-                            onClick={() => completeButtonClicked(booking._id)}
-                            className="h-4 w-4"
-                          />
-                        </button>
-                        <button className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50 transition-colors duration-200">
+                        {booking.status === "pending" && (
+                          <button
+                            onClick={() => activateBookingAction(booking._id)}
+                            className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50 transition-colors duration-200"
+                          >
+                            <span className="flex items-center">
+                              <CalendarCheck className="h-4 w-4 mr-1" />
+                              Activate
+                            </span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => deleteBookingAction(booking._id)}
+                          className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50 transition-colors duration-200"
+                        >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
@@ -286,7 +294,7 @@ const BookingsList = ({ onBack }) => {
         </div>
 
         {/* Empty State */}
-        {bookings.length === 0 && (
+        {filteredBookings.length === 0 && (
           <div className="bg-white rounded-xl shadow-sm p-12 text-center">
             <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">

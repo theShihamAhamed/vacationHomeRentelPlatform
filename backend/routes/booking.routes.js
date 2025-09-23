@@ -5,31 +5,55 @@ import {
   getBookingById,
   getBookingsByHomeId,
   cancelBooking,
-  getBookingByOwnerId,
+  getBookingsForOwner,
   completeBooking,
+  activateBooking,
+  deleteBooking,
 } from "../controllers/booking.controller.js";
+import {
+  verifyToken,
+  adminRoute,
+  roomOwnerRoute,
+  adminOrRoomOwnerRoute,
+} from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-// POST - Create new booking
-router.post("/", createBooking);
+// Create booking (user only)
+router.post("/", verifyToken, createBooking);
 
-router.post("/complete/:id", completeBooking);
+// Complete booking (room owner or admin)
+router.post(
+  "/complete/:id",
+  verifyToken,
+  adminOrRoomOwnerRoute,
+  completeBooking
+);
 
-// GET - All bookings
-router.get("/", getAllBookings);
+// Activate booking (room owner or admin)
+router.post(
+  "/activate/:id",
+  verifyToken,
+  adminOrRoomOwnerRoute,
+  activateBooking
+);
 
+// Get all bookings (admin only)
+router.get("/", verifyToken, adminRoute, getAllBookings);
 
-// GET - Bookings for specific home (for disabling dates in calendar)
+// Get bookings for specific home (public - for date disabling)
 router.get("/home/:homeId", getBookingsByHomeId);
 
-// GET - Bookings by owner ID
-router.get("/owner/:id", getBookingByOwnerId);
+// Get bookings for the logged-in owner (roomOwner only)
+router.get("/owner", verifyToken, roomOwnerRoute, getBookingsForOwner);
 
-// PUT - Cancel booking
-router.put("/:id/cancel", cancelBooking);
+// Cancel booking (user or admin)
+router.put("/:id/cancel", verifyToken, cancelBooking);
 
-// GET - Single booking by ID
-router.get("/:id", getBookingById);
+// Get single booking (user, room owner of home, or admin)
+router.get("/:id", verifyToken, getBookingById);
+
+// Delete booking (owner, user, or admin)
+router.delete("/:id", verifyToken, deleteBooking);
 
 export default router;

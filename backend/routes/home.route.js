@@ -10,32 +10,55 @@ import {
   toggleHomeAvailability,
   deleteHome,
 } from "../controllers/home.controller.js";
+import {
+  verifyToken,
+  roomOwnerRoute,
+  adminRoute,
+  adminOrRoomOwnerRoute,
+} from "../middleware/auth.middleware.js";
 
 const router = express.Router();
-const upload = multer({ dest: "uploads/" }); // temp folder
+const upload = multer({ dest: "uploads/" });
 
-// 🏠 Create a new home with image upload
-router.post("/", upload.array("images", 10), createHome);
+// 🏠 Create a new home (owner only)
+router.post(
+  "/",
+  verifyToken,
+  roomOwnerRoute,
+  upload.array("images", 10),
+  createHome
+);
 
-// 🔍 Get a single home by ID
-router.get("/:id", getHomeById);
+// 👤 Get homes for logged-in owner
+router.get("/owner", verifyToken, roomOwnerRoute, getHomesByOwner);
 
-// 📋 Get all homes
+// 📋 Get all homes (public)
 router.get("/", getAllHomes);
 
-// 👤 Get homes by owner ID
-router.get("/owner/:ownerId", getHomesByOwner);
+// 🔍 Get a single home by ID (must come last)
+router.get("/:id", getHomeById);
 
 // ✏️ Update home details (owner or admin)
-router.put("/:id", upload.array("images", 10), updateHome);
+router.put(
+  "/:id",
+  verifyToken,
+  adminOrRoomOwnerRoute,
+  upload.array("images", 10),
+  updateHome
+);
 
-// 🚫 Admin hides home due to violation
-router.put("/admin/hide/:id", hideHomeByAdmin);
+// 🚫 Admin hides home
+router.put("/admin/hide/:id", verifyToken, adminRoute, hideHomeByAdmin);
 
-// 🕶️ Owner toggles home availability
-router.put("/owner/toggle-availability/:id", toggleHomeAvailability);
+// 🕶️ Owner toggles availability
+router.put(
+  "/owner/toggle-availability/:id",
+  verifyToken,
+  roomOwnerRoute,
+  toggleHomeAvailability
+);
 
-// ❌ Delete a home
-router.delete("/:id", deleteHome);
+// ❌ Delete home (owner or admin)
+router.delete("/:id", verifyToken, adminOrRoomOwnerRoute, deleteHome);
 
 export default router;

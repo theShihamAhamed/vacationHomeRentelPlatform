@@ -1,100 +1,76 @@
-import React, { useState } from 'react';
-import { Calendar, MapPin, User, Phone, Mail, MessageSquare } from 'lucide-react';
+import React, { useEffect } from "react";
+import { Calendar, MapPin, User, Phone, Mail, CalendarCheck } from "lucide-react";
+import { useBookingStore } from "../../stores/useBookingStore";
 
 const ActiveBookings = () => {
-  const [bookings] = useState([
-    {
-      id: 1,
-      propertyName: 'Sunset Villa',
-      propertyLocation: 'Malibu, CA',
-      guestName: 'Sarah Johnson',
-      guestEmail: 'sarah.johnson@email.com',
-      guestPhone: '+1 (555) 123-4567',
-      checkIn: '2024-01-15',
-      checkOut: '2024-01-18',
-      nights: 3,
-      guests: 4,
-      totalAmount: 1350,
-      status: 'Confirmed',
-      bookingDate: '2024-01-10'
-    },
-    {
-      id: 2,
-      propertyName: 'Ocean View Apartment',
-      propertyLocation: 'Santa Monica, CA',
-      guestName: 'Michael Chen',
-      guestEmail: 'michael.chen@email.com',
-      guestPhone: '+1 (555) 987-6543',
-      checkIn: '2024-01-20',
-      checkOut: '2024-01-25',
-      nights: 5,
-      guests: 2,
-      totalAmount: 1400,
-      status: 'Confirmed',
-      bookingDate: '2024-01-12'
-    },
-    {
-      id: 3,
-      propertyName: 'Mountain Cabin',
-      propertyLocation: 'Big Bear, CA',
-      guestName: 'Emily Rodriguez',
-      guestEmail: 'emily.rodriguez@email.com',
-      guestPhone: '+1 (555) 456-7890',
-      checkIn: '2024-01-22',
-      checkOut: '2024-01-26',
-      nights: 4,
-      guests: 6,
-      totalAmount: 1280,
-      status: 'Pending',
-      bookingDate: '2024-01-14'
-    }
-  ]);
+  const { bookings, fetchBookingsForOwner, completeBooking, loading } =
+    useBookingStore();
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Confirmed':
-        return 'bg-green-100 text-green-800';
-      case 'Pending':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'Cancelled':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
+  useEffect(() => {
+    fetchBookingsForOwner();
+  }, [fetchBookingsForOwner]);
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
     });
   };
+
+  const calculateNights = (checkIn, checkOut) => {
+    const start = new Date(checkIn);
+    const end = new Date(checkOut);
+    const diffTime = Math.abs(end.getTime() - start.getTime());
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  };
+
+  const completeButtonClicked = async (bookingId) => {
+    try {
+      await completeBooking(bookingId);
+      await fetchBookingsForOwner();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  if (loading) {
+    return <div className="p-8 text-gray-700">Loading bookings...</div>;
+  }
+
+  // ✅ Only show active bookings
+  const activeBookings = bookings.filter((b) => b.status === "active");
 
   return (
     <div className="p-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Active Bookings</h1>
         <div className="text-sm text-gray-600">
-          {bookings.length} active booking{bookings.length !== 1 ? 's' : ''}
+          {activeBookings.length} active booking
+          {activeBookings.length !== 1 ? "s" : ""}
         </div>
       </div>
 
       <div className="space-y-6">
-        {bookings.map((booking) => (
-          <div key={booking.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
+        {activeBookings.map((booking) => (
+          <div
+            key={booking._id}
+            className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
+          >
             <div className="p-6">
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-1">{booking.propertyName}</h3>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-1">
+                    {booking.homeId?.title}
+                  </h3>
                   <div className="flex items-center text-gray-600">
                     <MapPin className="w-4 h-4 mr-1" />
-                    <span className="text-sm">{booking.propertyLocation}</span>
+                    <span className="text-sm">
+                      {booking.homeId?.location?.city},{" "}
+                      {booking.homeId?.location?.province}
+                    </span>
                   </div>
                 </div>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(booking.status)}`}>
-                  {booking.status}
-                </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -105,14 +81,16 @@ const ActiveBookings = () => {
                     Guest Information
                   </h4>
                   <div className="space-y-2 text-sm">
-                    <p className="text-gray-900 font-medium">{booking.guestName}</p>
+                    <p className="text-gray-900 font-medium">
+                      {booking.guest?.name}
+                    </p>
                     <div className="flex items-center text-gray-600">
                       <Mail className="w-4 h-4 mr-2" />
-                      {booking.guestEmail}
+                      {booking.guest?.email}
                     </div>
                     <div className="flex items-center text-gray-600">
                       <Phone className="w-4 h-4 mr-2" />
-                      {booking.guestPhone}
+                      {booking.guest?.phone}
                     </div>
                   </div>
                 </div>
@@ -126,44 +104,53 @@ const ActiveBookings = () => {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-gray-600">Check-in:</span>
-                      <span className="text-gray-900 font-medium">{formatDate(booking.checkIn)}</span>
+                      <span className="text-gray-900 font-medium">
+                        {formatDate(booking.checkInDate)}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Check-out:</span>
-                      <span className="text-gray-900 font-medium">{formatDate(booking.checkOut)}</span>
+                      <span className="text-gray-900 font-medium">
+                        {formatDate(booking.checkOutDate)}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Nights:</span>
-                      <span className="text-gray-900 font-medium">{booking.nights}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Guests:</span>
-                      <span className="text-gray-900 font-medium">{booking.guests}</span>
+                      <span className="text-gray-900 font-medium">
+                        {calculateNights(
+                          booking.checkInDate,
+                          booking.checkOutDate
+                        )}
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Payment & Actions */}
+                {/* Payment & Checkout */}
                 <div className="space-y-3">
-                  <h4 className="font-medium text-gray-900">Payment & Actions</h4>
+                  <h4 className="font-medium text-gray-900">Payment & Checkout</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-gray-600">Total Amount:</span>
-                      <span className="text-xl font-bold text-green-600">${booking.totalAmount}</span>
+                      <span className="text-xl font-bold text-green-600">
+                        ${booking.totalPrice.toLocaleString()}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Booked on:</span>
-                      <span className="text-gray-900">{formatDate(booking.bookingDate)}</span>
+                      <span className="text-gray-900">
+                        {formatDate(booking.createdAt)}
+                      </span>
                     </div>
                   </div>
-                  
-                  <div className="flex space-x-2 mt-4">
-                    <button className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm flex items-center justify-center transition-colors">
-                      <MessageSquare className="w-4 h-4 mr-1" />
-                      Message
-                    </button>
-                    <button className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg text-sm transition-colors">
-                      View Details
+
+                  <div className="flex mt-4">
+                    <button
+                      onClick={() => completeButtonClicked(booking._id)}
+                      className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm flex items-center justify-center transition-colors"
+                    >
+                      <CalendarCheck className="w-4 h-4 mr-1" />
+                      Checkout
                     </button>
                   </div>
                 </div>
@@ -173,11 +160,15 @@ const ActiveBookings = () => {
         ))}
       </div>
 
-      {bookings.length === 0 && (
+      {activeBookings.length === 0 && (
         <div className="bg-white rounded-xl shadow-sm p-12 border border-gray-200 text-center">
           <Calendar className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">No Active Bookings</h3>
-          <p className="text-gray-500">You don't have any active bookings at the moment.</p>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            No Active Bookings
+          </h3>
+          <p className="text-gray-500">
+            You don't have any active bookings at the moment.
+          </p>
         </div>
       )}
     </div>

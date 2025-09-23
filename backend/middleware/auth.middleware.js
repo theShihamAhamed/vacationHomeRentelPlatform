@@ -28,9 +28,7 @@ export const verifyToken = async (req, res, next) => {
         .status(401)
         .json({ success: false, message: "Unauthorized - Invalid token" });
     } else {
-      return res
-        .status(500)
-        .json({ success: false, message: "Server error" });
+      return res.status(500).json({ success: false, message: "Server error" });
     }
   }
 };
@@ -60,7 +58,10 @@ export const roomOwnerRoute = (req, res, next) => {
 
 // Admin or Room Owner routes
 export const adminOrRoomOwnerRoute = (req, res, next) => {
-  if (req.user && (req.user.role === "roomOwner" || req.user.role === "admin")) {
+  if (
+    req.user &&
+    (req.user.role === "roomOwner" || req.user.role === "admin")
+  ) {
     next();
   } else {
     return res.status(403).json({
