@@ -157,6 +157,10 @@ export default function AddNewHome() {
                       value: 100,
                       message: "Title must not exceed 100 characters",
                     },
+                    pattern: {
+                      value: /^[a-zA-Z0-9\s]+$/,
+                      message: "Title cannot contain special characters",
+                    },
                   })}
                   placeholder="Enter a title"
                   className="border border-slate-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
@@ -373,8 +377,14 @@ export default function AddNewHome() {
                   id="price"
                   {...register("price", {
                     required: "Price is required",
-                    min: { value: 1000, message: "Price must be at least 1000" },
-                    max: { value: 1000000, message: "Price must not exceed 1,000,000" },
+                    min: {
+                      value: 1000,
+                      message: "Price must be at least 1000",
+                    },
+                    max: {
+                      value: 1000000,
+                      message: "Price must not exceed 1,000,000",
+                    },
                     pattern: {
                       value: /^\d+$/,
                       message: "Price must be a whole number",

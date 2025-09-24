@@ -31,7 +31,7 @@ app.use("/api/home", homeroute);
 app.use("/api/booking", bookingRoutes);
 app.use("/api/wishlist", wishlist);
 app.use("/api/ledger", ledger);
-app.use("/api/review", reviewRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 app.listen(PORT, () => {
     connectDB();

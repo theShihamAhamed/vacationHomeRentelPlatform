@@ -1,33 +1,48 @@
-import React from 'react';
-import { MapPin, Calendar, Users, DollarSign, MoreHorizontal } from 'lucide-react';
+import React from "react";
+import {
+  MapPin,
+  Calendar,
+  Users,
+  DollarSign,
+  MoreHorizontal,
+} from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
-const BookingCard = ({ booking, onCancel, showCancelButton = false, isHistorical = false }) => {
+const BookingCard = ({
+  booking,
+  onCancel,
+  showCancelButton = false,
+  isHistorical = false,
+}) => {
+  const navigate = useNavigate();
+
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
     });
   };
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'confirmed':
-        return 'bg-green-100 text-green-800';
-      case 'pending':
-        return 'bg-amber-100 text-amber-800';
-      case 'cancelled':
-        return 'bg-red-100 text-red-800';
-      case 'completed':
-        return 'bg-gray-100 text-gray-800';
+      case "active":
+        return "bg-green-100 text-green-800";
+      case "pending":
+        return "bg-amber-100 text-amber-800";
+      case "cancelled":
+        return "bg-red-100 text-red-800";
+      case "completed":
+        return "bg-gray-100 text-gray-800";
+      case "refunded":
+        return "bg-purple-100 text-purple-800";
       default:
-        return 'bg-gray-100 text-gray-800';
+        return "bg-gray-100 text-gray-800";
     }
   };
 
-  const getStatusText = (status) => {
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  };
+  const getStatusText = (status) =>
+    status.charAt(0).toUpperCase() + status.slice(1);
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
@@ -35,8 +50,11 @@ const BookingCard = ({ booking, onCancel, showCancelButton = false, isHistorical
         {/* Property Image */}
         <div className="md:w-48 h-48 md:h-auto">
           <img
-            src={booking.image}
-            alt={booking.propertyName}
+            src={
+              booking.homeId?.images?.[0] ||
+              "https://via.placeholder.com/300x200?text=No+Image"
+            }
+            alt={booking.homeId?.title || "Property"}
             className="w-full h-full object-cover"
           />
         </div>
@@ -46,13 +64,22 @@ const BookingCard = ({ booking, onCancel, showCancelButton = false, isHistorical
           <div className="flex items-start justify-between mb-4">
             <div>
               <h3 className="text-xl font-semibold text-gray-900 mb-1">
-                {booking.propertyName}
+                {booking.homeId?.title || "Untitled Home"}
               </h3>
               <div className="flex items-center text-gray-600 mb-2">
                 <MapPin size={16} className="mr-1" />
-                <span className="text-sm">{booking.location}</span>
+                <span className="text-sm">
+                  {booking.homeId?.location
+                    ? `${booking.homeId.location.city}, ${booking.homeId.location.district}, ${booking.homeId.location.province}`
+                    : "Unknown Location"}
+                </span>
               </div>
-              <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(booking.status)}`}>
+
+              <span
+                className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
+                  booking.status
+                )}`}
+              >
                 {getStatusText(booking.status)}
               </span>
             </div>
@@ -67,28 +94,25 @@ const BookingCard = ({ booking, onCancel, showCancelButton = false, isHistorical
               <Calendar size={16} className="text-gray-400" />
               <div>
                 <p className="text-xs text-gray-600">Check-in</p>
-                <p className="text-sm font-medium">{formatDate(booking.checkIn)}</p>
+                <p className="text-sm font-medium">
+                  {formatDate(booking.checkInDate)}
+                </p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
               <Calendar size={16} className="text-gray-400" />
               <div>
                 <p className="text-xs text-gray-600">Check-out</p>
-                <p className="text-sm font-medium">{formatDate(booking.checkOut)}</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Users size={16} className="text-gray-400" />
-              <div>
-                <p className="text-xs text-gray-600">Guests</p>
-                <p className="text-sm font-medium">{booking.guests}</p>
+                <p className="text-sm font-medium">
+                  {formatDate(booking.checkOutDate)}
+                </p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
               <DollarSign size={16} className="text-gray-400" />
               <div>
                 <p className="text-xs text-gray-600">Total</p>
-                <p className="text-sm font-medium">${booking.totalPrice}</p>
+                <p className="text-sm font-medium">LKR {booking.totalPrice}</p>
               </div>
             </div>
           </div>
@@ -99,8 +123,11 @@ const BookingCard = ({ booking, onCancel, showCancelButton = false, isHistorical
               <button className="px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
                 View Details
               </button>
-              {isHistorical && booking.status === 'completed' && (
-                <button className="px-4 py-2 text-sm font-medium text-amber-600 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors">
+              {isHistorical && booking.status === "completed" && (
+                <button
+                  onClick={() => navigate(`/review/${booking._id}`)}
+                  className="px-4 py-2 text-sm font-medium text-amber-600 bg-amber-50 hover:bg-amber-100 rounded-lg transition-colors"
+                >
                   Leave Review
                 </button>
               )}
@@ -110,7 +137,7 @@ const BookingCard = ({ booking, onCancel, showCancelButton = false, isHistorical
                 </button>
               )}
             </div>
-            {showCancelButton && booking.status !== 'cancelled' && (
+            {showCancelButton && booking.status !== "cancelled" && (
               <button
                 onClick={() => onCancel(booking)}
                 className="px-4 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"

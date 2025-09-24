@@ -9,6 +9,7 @@ import {
   completeBooking,
   activateBooking,
   deleteBooking,
+  getBookingsByUser,
 } from "../controllers/booking.controller.js";
 import {
   verifyToken,
@@ -46,6 +47,9 @@ router.get("/home/:homeId", getBookingsByHomeId);
 
 // Get bookings for the logged-in owner (roomOwner only)
 router.get("/owner", verifyToken, roomOwnerRoute, getBookingsForOwner);
+
+// Get bookings for logged-in user
+router.get("/user", verifyToken, getBookingsByUser);
 
 // Cancel booking (user or admin)
 router.put("/:id/cancel", verifyToken, cancelBooking);

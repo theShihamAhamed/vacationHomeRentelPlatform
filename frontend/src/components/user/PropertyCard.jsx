@@ -1,14 +1,35 @@
-import React, { useState } from "react";
+import React from "react";
 import { Heart, MapPin, Home, Bath, Ruler, Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useWishlistStore } from "../../stores/useWishlistStore.js";
+import { toast } from "react-hot-toast";
 
 const PropertyCard = ({ property }) => {
-  const [isLiked, setIsLiked] = useState(property.isLiked || false);
   const navigate = useNavigate();
+  const { wishlist, addToWishlist, fetchWishlist } = useWishlistStore();
 
-  const handleLikeToggle = (e) => {
-    e.stopPropagation(); // prevent card click
-    setIsLiked(!isLiked);
+  // ✅ Check if this property is already in wishlist
+  const isInWishlist = wishlist.some(
+    (item) =>
+      item.homeId?._id?.toString() === property._id.toString() ||
+      item.homeId?.toString() === property._id.toString()
+  );
+
+  const handleLikeToggle = async (e) => {
+    e.stopPropagation(); // prevent card navigation
+
+    if (isInWishlist) {
+      toast.error("This property is already in your wishlist!");
+      return;
+    }
+
+    try {
+      await addToWishlist(property._id); // add to wishlist
+      await fetchWishlist(); // refresh wishlist
+      toast.success("Added to wishlist!");
+    } catch (err) {
+      toast.error("Failed to add to wishlist.");
+    }
   };
 
   return (
@@ -25,13 +46,13 @@ const PropertyCard = ({ property }) => {
 
         <button
           onClick={handleLikeToggle}
-          className={`absolute top-3 right-3 p-2 rounded-full ${
-            isLiked
+          className={`absolute top-3 right-3 p-2 rounded-full transition-all duration-200 ${
+            isInWishlist
               ? "bg-red-500 text-white shadow-md"
               : "bg-white text-gray-600 hover:text-red-500"
-          } transition-all duration-200`}
+          }`}
         >
-          <Heart className={`h-5 w-5 ${isLiked ? "fill-current" : ""}`} />
+          <Heart className={`h-5 w-5 ${isInWishlist ? "fill-current" : ""}`} />
         </button>
 
         <div className="absolute bottom-3 left-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">

@@ -16,9 +16,6 @@ dist-ssr/
 build/
 .out/
 
-# Local env files
-.env
-.env.*.local
 
 # Editor directories and files
 .vscode/*

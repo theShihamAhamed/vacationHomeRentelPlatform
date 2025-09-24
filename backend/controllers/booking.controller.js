@@ -115,6 +115,21 @@ export const getBookingsByHomeId = async (req, res) => {
   }
 };
 
+// 📋 Get bookings for logged-in user
+export const getBookingsByUser = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const bookings = await Booking.find({ userId })
+      .populate("homeId", "title price location images")
+      .sort({ createdAt: -1 });
+
+    res.json({ success: true, data: bookings });
+  } catch (err) {
+    console.error("getBookingsByUser error:", err);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
 // ❌ Cancel booking (user or admin)
 export const cancelBooking = async (req, res) => {
   try {
@@ -281,12 +296,10 @@ export const deleteBooking = async (req, res) => {
       String(booking.homeId.ownerId) !== String(req.user._id) &&
       req.user.role !== "admin"
     ) {
-      return res
-        .status(403)
-        .json({
-          success: false,
-          message: "Unauthorized to delete this booking",
-        });
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized to delete this booking",
+      });
     }
 
     await booking.deleteOne();

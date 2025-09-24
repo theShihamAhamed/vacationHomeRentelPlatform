@@ -23,19 +23,31 @@ import UserLayout from "./components/user/UserLayout .jsx";
 import PropertyDetailPage from "./pages/propertyDetailsPage.jsx";
 import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
 import PublicRoute from "./components/auth/PublicRoute.jsx";
+import { useWishlistStore } from "./stores/useWishlistStore.js";
 
 function App() {
   const user = useAuthStore((state) => state.user);
   const loading = useAuthStore((state) => state.loading);
   const getProfile = useAuthStore((state) => state.getProfile);
+  const { fetchWishlist, wishlist } = useWishlistStore();
 
+  // Load user profile on app start
   useEffect(() => {
-    getProfile(); // ignore errors
+    getProfile(); 
   }, [getProfile]);
 
+  // Fetch wishlist only after user has loaded
+  useEffect(() => {
+    if (user?._id) {
+      fetchWishlist();
+    }
+  }, [user, fetchWishlist]);
+
+  // Debugging logs
   useEffect(() => {
     console.log("user : ", user);
-  }, [user]);
+    console.log("wishlist : ", wishlist);
+  }, [user, wishlist]);
 
   if (loading || user === undefined) return <LoadingSpinner />;
 
@@ -43,13 +55,10 @@ function App() {
     <>
       <MapProvider>
         <Routes>
-          {/* ================= USER ROUTES (With Navbar) ================= */}
           <Route element={<UserLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/home/:id" element={<PropertyDetailPage />} />
             <Route path="/book-home/:id" element={<BookHome />} />
-
-            {/* 🔒 Protected User Routes */}
             <Route
               path="/wishlist"
               element={
@@ -76,7 +85,7 @@ function App() {
             />
           </Route>
 
-          {/* ================= AUTH ROUTES ================= */}
+          {/* AUTH ROUTES */}
           <Route
             path="/auth/sign-in"
             element={
@@ -102,7 +111,7 @@ function App() {
             }
           />
 
-          {/* ================= ADMIN ROUTES ================= */}
+          {/* ADMIN ROUTES */}
           <Route
             path="/admin"
             element={
@@ -112,7 +121,7 @@ function App() {
             }
           />
 
-          {/* ================= OWNER ROUTES ================= */}
+          {/* OWNER ROUTES */}
           <Route
             path="/owner"
             element={
@@ -122,7 +131,7 @@ function App() {
             }
           />
 
-          {/* ================= 404 ROUTE ================= */}
+          {/* 404 */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </MapProvider>

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "../../stores/useAuthStore.js";
+import { useWishlistStore } from "../../stores/useWishlistStore.js"; // ✅ import wishlist store
 
 const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -26,20 +27,11 @@ const Header = () => {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
 
-  {
-    /*TODO: change the unreadNotifications to actual count from useNotificationStore.js */
-  }
+  // ✅ Get wishlist from store
+  const { wishlist } = useWishlistStore();
+  const wishlistCount = wishlist.length;
 
-  const unreadNotifications = 2;
-  // const unreadNotifications = useNotificationStore(
-  //   (state) => state.unreadCount
-  // );
-
-  {
-    /*TODO: change the wishlistCount to actual count from useuseWishlistStore.js */
-  }
-  const wishlistCount = 2;
-  // const wishlistCount = useWishlistStore((state) => state.items.length);
+  const unreadNotifications = 2; // TODO: replace with notification store
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -253,82 +245,6 @@ const Header = () => {
                   </span>
                 )}
               </a>
-
-              <a
-                href="/notifications"
-                className="relative flex items-center space-x-2 text-gray-600 hover:text-blue-600 hover:bg-gray-50 px-3 py-2 rounded-md text-base font-medium transition"
-                onClick={() => setIsOpen(false)}
-              >
-                <Bell className="w-5 h-5" />
-                <span>Notifications</span>
-                {unreadNotifications > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs font-semibold px-1.5 py-0.5 rounded-full">
-                    {unreadNotifications}
-                  </span>
-                )}
-              </a>
-
-              {!user ? (
-                <>
-                  <a
-                    href="/auth/sign-in"
-                    className="flex items-center space-x-2 text-gray-600 hover:text-blue-600 hover:bg-gray-50 px-3 py-2 rounded-md text-base font-medium transition"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    <LogIn className="w-5 h-5" />
-                    <span>Login</span>
-                  </a>
-                  <a
-                    href="/signup"
-                    className="flex items-center space-x-2 bg-blue-600 text-white hover:bg-blue-700 px-3 py-2 rounded-md text-base font-medium transition mx-3 mt-2"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    <UserPlus className="w-5 h-5" />
-                    <span>Sign Up</span>
-                  </a>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center space-x-2 bg-gray-100 px-3 py-2 rounded-md">
-                    {user?.profile?.profileImage ? (
-                      <img
-                        src={user.profile.profileImage}
-                        alt="Profile"
-                        className="w-8 h-8 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold ${getRandomColor()}`}
-                      >
-                        {user?.username?.[0]?.toUpperCase() || "U"}
-                      </div>
-                    )}
-                    <span className="text-gray-800 font-medium">
-                      {user.username}
-                    </span>
-                  </div>
-
-                  <a
-                    href="/profile"
-                    className="flex items-center space-x-2 text-gray-600 hover:text-blue-600 hover:bg-gray-50 px-3 py-2 rounded-md text-base font-medium transition"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    <UserPlus className="w-5 h-5" />
-                    <span>Profile</span>
-                  </a>
-
-                  <button
-                    onClick={() => {
-                      logout();
-                      setIsOpen(false);
-                    }}
-                    className="flex items-center space-x-2 text-red-600 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-md text-base font-medium transition focus:outline-none focus:ring-2 focus:ring-red-500"
-                  >
-                    <LogOut className="w-5 h-5" />
-                    <span>Logout</span>
-                  </button>
-                </>
-              )}
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+// controllers/wishlist.controller.js
 import Wishlist from "../models/wishlist.model.js";
 import Home from "../models/home.model.js";
 
@@ -5,15 +6,13 @@ import Home from "../models/home.model.js";
 export const addToWishlist = async (req, res) => {
   try {
     const { homeId } = req.body;
-    // const userId = req.user.id;
-
-    const userId = "66b1d2c3f4a567890123abcd";
+    const userId = req.user._id;
 
     // Check if home exists
     const home = await Home.findById(homeId);
     if (!home) return res.status(404).json({ message: "Home not found" });
 
-    // check if already exists
+    // Check if already exists
     const exists = await Wishlist.findOne({ userId, homeId });
     if (exists) {
       return res
@@ -21,7 +20,7 @@ export const addToWishlist = async (req, res) => {
         .json({ success: false, message: "Already in wishlist" });
     }
 
-    // get the current max priority for this user
+    // Get the current max priority for this user
     const lastItem = await Wishlist.findOne({ userId }).sort({ priority: -1 });
     const newPriority = lastItem ? lastItem.priority + 1 : 1;
 
@@ -37,16 +36,59 @@ export const addToWishlist = async (req, res) => {
   }
 };
 
-// Get all wishlist items sorted by priority
+// Get wishlist
 export const getWishlist = async (req, res) => {
   try {
-    // const userId = req.user.id;
-    const userId = "66b1d2c3f4a567890123abcd";
+    const userId = req.user._id;
+
     const wishlist = await Wishlist.find({ userId })
-      .populate("homeId")
+      .populate({
+        path: "homeId",
+        select:
+          "_id title images location guests bedrooms bathrooms averageRating reviewsCount features price",
+      })
       .sort({ priority: 1 });
 
     res.status(200).json({ success: true, data: wishlist });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Reorder wishlist
+export const reorderWishlist = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { items } = req.body; // [{ homeId, priority }, ...]
+
+    if (!items || !Array.isArray(items)) {
+      return res.status(400).json({ success: false, message: "Invalid data" });
+    }
+
+    // Bulk update priorities
+    const bulkOps = items.map((item) => ({
+      updateOne: {
+        filter: { userId, homeId: item.homeId },
+        update: { priority: item.priority },
+      },
+    }));
+
+    await Wishlist.bulkWrite(bulkOps);
+
+    // Fetch and return updated wishlist with populated home
+    const updatedWishlist = await Wishlist.find({ userId })
+      .populate({
+        path: "homeId",
+        select:
+          "_id title images location guests bedrooms bathrooms averageRating reviewsCount features price",
+      })
+      .sort({ priority: 1 });
+
+    res.status(200).json({
+      success: true,
+      message: "Wishlist reordered",
+      data: updatedWishlist,
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -56,7 +98,7 @@ export const getWishlist = async (req, res) => {
 export const removeFromWishlist = async (req, res) => {
   try {
     const { homeId } = req.params;
-    const userId = req.user.id;
+    const userId = req.user._id;
 
     const deleted = await Wishlist.findOneAndDelete({ userId, homeId });
 

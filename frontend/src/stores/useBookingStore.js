@@ -53,6 +53,22 @@ export const useBookingStore = create((set, get) => ({
     }
   },
 
+  // ✅ Fetch bookings for the logged-in user
+  fetchBookingsByUser: async () => {
+    set({ loading: true, error: null });
+    try {
+      const res = await axiosInstance.get("/booking/user");
+      set({ bookings: res.data.data, loading: false });
+    } catch (error) {
+      const message = error.response?.data?.message || error.message;
+      if (error.response?.status === 401)
+        toast.error("Unauthorized. Please log in.");
+      else toast.error(message);
+      set({ loading: false, error: message });
+      throw new Error(message);
+    }
+  },
+
   // ✅ Complete a booking (room owner or admin)
   completeBooking: async (bookingId) => {
     set({ loading: true, error: null });
